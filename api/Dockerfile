@@ -1,4 +1,4 @@
-FROM golang:1.19
+FROM golang:1.25
 
 ARG DD_API_KEY
 RUN test -n "$DD_API_KEY" || (echo "❗DD_API_KEY  not set" && false)

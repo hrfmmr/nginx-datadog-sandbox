@@ -1,4 +1,4 @@
-FROM nginx:1.24.0
+FROM nginx:1.28.0
 
 RUN apt-get update && \
   apt-get install -y \
@@ -9,10 +9,16 @@ RUN apt-get update && \
 RUN get_latest_release() { \
       curl --silent "https://api.github.com/repos/$1/releases/latest" | jq --raw-output .tag_name; \
     } && \
-    BASE_IMAGE=nginx:1.24.0 && \
-    BASE_IMAGE_WITHOUT_COLONS=$(echo "$BASE_IMAGE" | tr ':' '_') && \
+    NGINX_VERSION=1.28.0 && \
     RELEASE_TAG=$(get_latest_release DataDog/nginx-datadog) && \
-    tarball="$BASE_IMAGE_WITHOUT_COLONS-ngx_http_datadog_module.so.tgz" && \
+    ARCH=$(uname -m) && \
+    case $ARCH in \
+      x86_64) ARCH=amd64 ;; \
+      aarch64) ARCH=arm64 ;; \
+      *) echo "Unsupported architecture: $ARCH" && exit 1 ;; \
+    esac && \
+    tarball="ngx_http_datadog_module-${ARCH}-${NGINX_VERSION}.so.tgz" && \
     wget "https://github.com/DataDog/nginx-datadog/releases/download/$RELEASE_TAG/$tarball" && \
-    tar -xzf "$tarball" -C /usr/lib/nginx/modules && \
+    tar -xzf "$tarball" && \
+    mv ngx_http_datadog_module.so /usr/lib/nginx/modules/ && \
     rm "$tarball"
